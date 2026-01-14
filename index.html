@@ -1,0 +1,300 @@
+
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tempahan Bilik PAK21 SSN SMK Za'ba</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+        @media print { .no-print { display: none !important; } }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .slot-checkbox:checked + div {
+            background-color: #2563eb !important;
+            border-color: #1e40af !important;
+            color: white !important;
+            transform: scale(1.05);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react/": "https://esm.sh/react@^19.2.3/",
+    "lucide-react": "https://esm.sh/lucide-react@^0.562.0"
+  }
+}
+</script>
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+
+    <script type="module">
+        import React, { useState, useEffect, useMemo } from 'https://esm.sh/react@18.2.0';
+        import ReactDOM from 'https://esm.sh/react-dom@18.2.0/client';
+        import { 
+            Calendar as CalendarIcon, Clock, User, Users, 
+            ClipboardList, AlertCircle, Check, Trash2, 
+            ShieldCheck, CheckCircle2, ArrowLeft, Printer 
+        } from 'https://esm.sh/lucide-react@0.263.1';
+
+        // --- KONFIGURASI ---
+        const SCHOOL_LOGO_URL = 'https://iili.io/f8XzOLF.png';
+        const ADMIN_CREDENTIALS = { id: 'admin', password: 'admin123' };
+
+        // Generate Slot 30 minit (07:30 - 18:00)
+        const TIME_SLOTS = (() => {
+            const slots = [];
+            let h = 7, m = 30;
+            while (h < 18 || (h === 18 && m === 0)) {
+                const start = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+                m += 30; if (m >= 60) { h++; m = 0; }
+                const end = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+                if (h > 18 || (h === 18 && m > 0)) break;
+                slots.push({ id: `${start}-${end}`, time: start });
+            }
+            return slots;
+        })();
+
+        // --- COMPONENTS ---
+
+        const TeacherView = ({ bookings, onBookingSubmit }) => {
+            const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+            const [selectedSlots, setSelectedSlots] = useState([]);
+            const [formData, setFormData] = useState({ name: '', className: '', purpose: '' });
+            const [loading, setLoading] = useState(false);
+
+            const takenSlots = useMemo(() => 
+                bookings.filter(b => b.date === selectedDate).flatMap(b => b.slots),
+            [bookings, selectedDate]);
+
+            const toggleSlot = (id) => {
+                if (takenSlots.includes(id)) return;
+                setSelectedSlots(prev => prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]);
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (selectedSlots.length === 0) return alert("Sila pilih sekurang-kurangnya satu slot masa!");
+                setLoading(true);
+                
+                const newBooking = {
+                    id: Math.random().toString(36).substr(2, 9).toUpperCase(),
+                    date: selectedDate,
+                    slots: [...selectedSlots].sort(),
+                    teacherName: formData.name,
+                    className: formData.className,
+                    purpose: formData.purpose,
+                    timestamp: Date.now()
+                };
+
+                setTimeout(() => {
+                    onBookingSubmit(newBooking);
+                    setLoading(false);
+                    setSelectedSlots([]);
+                    setFormData({ name: '', className: '', purpose: '' });
+                }, 800);
+            };
+
+            return (
+                <div className="space-y-8 animate-in fade-in duration-500">
+                    <div className="text-center">
+                        <h2 className="text-3xl font-extrabold text-slate-900">Tempahan Bilik PAK21</h2>
+                        <p className="text-slate-500 mt-2">Sila pilih tarikh dan slot masa anda.</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div className="lg:col-span-2 space-y-6">
+                            <section className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                                <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-blue-600">
+                                    <CalendarIcon size={20} /> 1. Pilih Tarikh
+                                </h3>
+                                <input type="date" min={new Date().toISOString().split('T')[0]} value={selectedDate} onChange={e => {setSelectedDate(e.target.value); setSelectedSlots([]);}} className="w-full p-4 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
+                            </section>
+
+                            <section className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                                <div className="flex justify-between items-center mb-6">
+                                    <h3 className="text-lg font-bold flex items-center gap-2 text-blue-600">
+                                        <Clock size={20} /> 2. Pilih Masa (Tick Box)
+                                    </h3>
+                                    <div className="flex gap-4 text-[10px] font-bold uppercase">
+                                        <div className="flex items-center gap-1"><span className="w-2 h-2 bg-emerald-500 rounded-full"></span> Tersedia</div>
+                                        <div className="flex items-center gap-1"><span className="w-2 h-2 bg-rose-500 rounded-full"></span> Penuh</div>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                    {TIME_SLOTS.map(slot => {
+                                        const isTaken = takenSlots.includes(slot.id);
+                                        const isSelected = selectedSlots.includes(slot.id);
+                                        return (
+                                            <label key={slot.id} className="relative cursor-pointer group">
+                                                <input type="checkbox" className="slot-checkbox hidden" disabled={isTaken} checked={isSelected} onChange={() => toggleSlot(slot.id)} />
+                                                <div className={`p-4 rounded-xl border-2 text-center transition-all ${isTaken ? 'bg-rose-50 border-rose-100 text-rose-300 cursor-not-allowed opacity-50' : 'bg-emerald-50 border-emerald-100 text-emerald-700 hover:border-emerald-300'}`}>
+                                                    <div className="text-[10px] font-bold opacity-60">MULA</div>
+                                                    <div className="font-bold">{slot.time}</div>
+                                                    {isSelected && <Check size={12} className="absolute top-2 right-2" />}
+                                                </div>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+                        </div>
+
+                        <div className="lg:col-span-1">
+                            <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 sticky top-24 space-y-4">
+                                <h3 className="text-lg font-bold border-b pb-4 flex items-center gap-2">
+                                    <ClipboardList size={20} className="text-blue-600" /> Maklumat Guru
+                                </h3>
+                                <input type="text" placeholder="Nama Guru" required className="w-full p-4 border rounded-xl" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+                                <input type="text" placeholder="Kelas" required className="w-full p-4 border rounded-xl" value={formData.className} onChange={e => setFormData({...formData, className: e.target.value})} />
+                                <textarea placeholder="Tujuan Tempahan" required className="w-full p-4 border rounded-xl" rows="3" value={formData.purpose} onChange={e => setFormData({...formData, purpose: e.target.value})}></textarea>
+                                
+                                <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-sm font-bold text-blue-700 flex justify-between">
+                                    <span>Tempoh:</span> <span>{selectedSlots.length * 30} minit</span>
+                                </div>
+
+                                <button type="submit" disabled={loading || selectedSlots.length === 0} className={`w-full py-4 rounded-xl font-bold text-white shadow-lg transition-all ${selectedSlots.length > 0 ? 'bg-blue-600 hover:bg-blue-700' : 'bg-slate-300 cursor-not-allowed'}`}>
+                                    {loading ? 'Memproses...' : 'Tempah Sekarang'}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const AdminDashboard = ({ bookings, isLoggedIn, onLoginSuccess, onDelete }) => {
+            const [u, setU] = useState('');
+            const [p, setP] = useState('');
+            if (!isLoggedIn) return (
+                <div className="max-w-md mx-auto bg-white p-8 rounded-3xl shadow-xl border mt-10 space-y-6">
+                    <div className="text-center">
+                        <ShieldCheck size={48} className="mx-auto text-indigo-600 mb-2" />
+                        <h2 className="text-2xl font-bold">Admin Login</h2>
+                    </div>
+                    <form onSubmit={e => { e.preventDefault(); if(u===ADMIN_CREDENTIALS.id && p===ADMIN_CREDENTIALS.password) onLoginSuccess(); else alert('Salah!'); }} className="space-y-4">
+                        <input type="text" placeholder="ID Pengguna" className="w-full p-4 border rounded-xl" value={u} onChange={e => setU(e.target.value)} />
+                        <input type="password" placeholder="Kata Laluan" className="w-full p-4 border rounded-xl" value={p} onChange={e => setP(e.target.value)} />
+                        <button type="submit" className="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold">Log Masuk</button>
+                    </form>
+                </div>
+            );
+
+            return (
+                <div className="space-y-6">
+                    <div className="flex justify-between items-center">
+                        <h2 className="text-2xl font-bold">Papan Pemuka Admin</h2>
+                        <span className="bg-indigo-100 text-indigo-700 px-4 py-1 rounded-full text-xs font-bold">MOD ADMIN</span>
+                    </div>
+                    <div className="bg-white rounded-2xl border overflow-x-auto shadow-sm">
+                        <table className="w-full text-left">
+                            <thead className="bg-slate-50 border-b text-xs font-bold uppercase text-slate-500">
+                                <tr><th className="p-4">Tarikh/Masa</th><th className="p-4">Guru/Kelas</th><th className="p-4">Tujuan</th><th className="p-4 text-right">Aksi</th></tr>
+                            </thead>
+                            <tbody className="divide-y">
+                                {bookings.length === 0 ? <tr><td colSpan="4" className="p-10 text-center text-slate-400">Tiada tempahan aktif.</td></tr> : 
+                                bookings.map(b => (
+                                    <tr key={b.id} className="hover:bg-slate-50 transition-colors">
+                                        <td className="p-4"><b>{b.date}</b><br/><span className="text-[10px] bg-blue-100 text-blue-700 px-1 py-0.5 rounded">{b.slots.join(', ')}</span></td>
+                                        <td className="p-4"><b>{b.teacherName}</b><br/><span className="text-xs text-slate-500">{b.className}</span></td>
+                                        <td className="p-4 text-sm">{b.purpose}</td>
+                                        <td className="p-4 text-right"><button onClick={() => confirm('Hapus tempahan?') && onDelete(b.id)} className="text-rose-500 hover:bg-rose-50 p-2 rounded-lg"><Trash2 size={20} /></button></td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+        };
+
+        const ConfirmationView = ({ booking, onDone }) => (
+            <div className="max-w-xl mx-auto bg-white rounded-3xl shadow-2xl border overflow-hidden mt-10 animate-in zoom-in duration-300">
+                <div className="bg-emerald-600 p-10 text-center text-white">
+                    <CheckCircle2 size={64} className="mx-auto mb-4" />
+                    <h2 className="text-3xl font-bold">Tempahan Berjaya!</h2>
+                    <p className="opacity-80 mt-2">Maklumat anda telah dihantar ke sistem.</p>
+                </div>
+                <div className="p-8 space-y-6">
+                    <div className="grid grid-cols-2 gap-4 border-b pb-6 text-sm">
+                        <div><p className="text-slate-400 font-bold uppercase text-[10px]">Tarikh</p><p className="font-bold">{booking.date}</p></div>
+                        <div><p className="text-slate-400 font-bold uppercase text-[10px]">ID Tempahan</p><p className="font-mono text-xs">{booking.id}</p></div>
+                        <div><p className="text-slate-400 font-bold uppercase text-[10px]">Guru</p><p className="font-bold">{booking.teacherName}</p></div>
+                        <div><p className="text-slate-400 font-bold uppercase text-[10px]">Kelas</p><p className="font-bold">{booking.className}</p></div>
+                    </div>
+                    <div>
+                        <p className="text-slate-400 font-bold uppercase text-[10px] mb-2">Slot Masa</p>
+                        <div className="flex flex-wrap gap-2">{booking.slots.map(s => <span key={s} className="bg-slate-100 px-3 py-1 rounded-full text-xs font-bold">{s}</span>)}</div>
+                    </div>
+                    <div className="no-print flex gap-3 pt-4">
+                        <button onClick={onDone} className="flex-1 bg-slate-900 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2"><ArrowLeft size={18} /> Kembali</button>
+                        <button onClick={() => window.print()} className="bg-slate-100 p-4 rounded-xl hover:bg-slate-200"><Printer size={20} /></button>
+                    </div>
+                </div>
+                <div className="bg-slate-50 p-4 text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">Sistem PAK21 SSN SMK Za'ba</div>
+            </div>
+        );
+
+        // --- MAIN APP ---
+
+        const App = () => {
+            const [view, setView] = useState('GURU');
+            const [bookings, setBookings] = useState([]);
+            const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
+            const [lastBooking, setLastBooking] = useState(null);
+
+            useEffect(() => {
+                const saved = localStorage.getItem('bilik_pak21_db');
+                if (saved) setBookings(JSON.parse(saved));
+            }, []);
+
+            const saveBooking = (b) => {
+                const updated = [...bookings, b];
+                setBookings(updated);
+                localStorage.setItem('bilik_pak21_db', JSON.stringify(updated));
+                setLastBooking(b);
+                setView('CONFIRMATION');
+            };
+
+            const deleteBooking = (id) => {
+                const updated = bookings.filter(b => b.id !== id);
+                setBookings(updated);
+                localStorage.setItem('bilik_pak21_db', JSON.stringify(updated));
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    <header className="bg-white border-b sticky top-0 z-50 h-20 shadow-sm no-print">
+                        <div className="max-w-7xl mx-auto px-4 h-full flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <img src={SCHOOL_LOGO_URL} className="w-12 h-12 object-contain" alt="Logo" />
+                                <div><h1 className="font-bold text-lg text-slate-800">Tempahan PAK21</h1><p className="text-[10px] font-bold text-blue-600 uppercase tracking-tighter">SSN SMK ZA'BA</p></div>
+                            </div>
+                            <nav className="flex gap-2">
+                                <button onClick={() => setView('GURU')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${view==='GURU'||view==='CONFIRMATION'?'bg-blue-600 text-white shadow-md':'text-slate-600 hover:bg-slate-100'}`}>GURU</button>
+                                <button onClick={() => setView('ADMIN')} className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${view==='ADMIN'?'bg-indigo-600 text-white shadow-md':'text-slate-600 hover:bg-slate-100'}`}>ADMIN</button>
+                            </nav>
+                        </div>
+                    </header>
+                    <main className="flex-1 p-6 max-w-7xl mx-auto w-full">
+                        {view === 'GURU' && <TeacherView bookings={bookings} onBookingSubmit={saveBooking} />}
+                        {view === 'ADMIN' && <AdminDashboard bookings={bookings} isLoggedIn={isAdminLoggedIn} onLoginSuccess={() => setIsAdminLoggedIn(true)} onDelete={deleteBooking} />}
+                        {view === 'CONFIRMATION' && lastBooking && <ConfirmationView booking={lastBooking} onDone={() => setView('GURU')} />}
+                    </main>
+                    <footer className="p-8 text-center text-slate-400 text-[10px] font-bold uppercase tracking-widest no-print">© 2024 SSN SMK ZA'BA • Sistem Pengurusan Bilik Khas</footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
+    </script>
+</body>
+</html>
